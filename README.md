@@ -20,7 +20,6 @@ A complete, standalone open-source toolchain for the 1995 DOS 4K-intro executabl
 ```bash
 make
 ```
-*(If you don't have `compress_4kzip.c` extracted yet, `make` will automatically run `python3 gen_compress_4kzip.py` first.)*
 
 ### 2. Assemble the Standalone `.COM` Stubs (Optional)
 If you have `nasm` installed, you can assemble the stub directly from `4kzip_stub.asm` instead of borrowing a stub from an existing packed `.COM`:
