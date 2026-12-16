@@ -7,7 +7,7 @@ A complete, standalone open-source toolchain for the 1995 DOS 4K-intro executabl
 | File | Description |
 | :--- | :--- |
 | **`4kzip_stub.asm`** | Clean NASM-compatible 16-bit x86 source for the self-extracting `.COM` stub (`447` bytes standard, `431` bytes with `-DLEAN`). |
-| **`gen_compress_4kzip.py`** | Python generator that writes **`compress_4kzip.c`** (15-bit hash-chain LZ77 matcher + 4-pass Viterbi DP optimal parser + `--lean` stub support). |
+| **`compress_4kzip.c`** | 15-bit hash-chain LZ77 matcher + 4-pass Viterbi DP optimal parser + `--lean` stub support. |
 | **`decompress_4kzip.c`** | Portable C decompressor that auto-detects standard `.COM` stubs (`0x01BF`), `--lean` `.COM` stubs (`0x01AF`), and raw 4kZIP streams. |
 | **`gzip_4kzip_conv.py`** | Lossless bidirectional bitstream transcoder between standard `.gz` (RFC 1951/1952) and 4kZIP streams/executables. |
 | **`Makefile`** | Build targets for the C tools, NASM `.COM` stubs, and round-trip verification test. |
