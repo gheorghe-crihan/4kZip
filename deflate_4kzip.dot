@@ -1,0 +1,50 @@
+digraph G {
+    rankdir=TB;
+    compound=true;
+    newrank=true;
+    bgcolor="#ffffff";
+    fontname="DejaVu Sans,Helvetica,Arial,sans-serif";
+    node [shape=box, style="rounded,filled", fontname="DejaVu Sans,Helvetica,Arial,sans-serif", fontsize=11, margin="0.18,0.12"];
+    edge [fontname="DejaVu Sans,Helvetica,Arial,sans-serif", fontsize=10];
+
+    subgraph cluster_compressor {
+        label="COMPRESSOR (PACKER)";
+        style="rounded,filled";
+        color="#3b82f6";
+        fillcolor="#eff6ff";
+        fontsize=13;
+        fontname="DejaVu Sans Bold,Helvetica-Bold";
+
+        c_in   [label="Raw Uncompressed Input\n(DOS .COM executable)", fillcolor="#dbeafe", color="#2563eb"];
+        c_lz   [label="1. LZ77 Sliding Window Match\n• Lengths 3..258, Distances 1..32K\n• Optional virtual 0x00 pre-buffer matches\n• Emit literals (0..255), pairs (257..285), EOB (256)", fillcolor="#ffffff", color="#60a5fa"];
+        c_huff [label="2. Build Canonical Huffman Codes\n• Compute bit-lengths for HLIT & HDIST\n• Shortest-first, lexicographical MSB->LSB", fillcolor="#ffffff", color="#60a5fa"];
+        c_rle  [label="3. RLE-Encode Code-Length Table\n• Symbols 0..15 + RLE 16, 17, 18\n• Build 19-symbol Code-Length tree", fillcolor="#ffffff", color="#60a5fa"];
+        c_pack [label="4. Pack Header & LSB Bitstream\n• Write 5-bit (HLIT-257) & 5-bit (HDIST-1)\n• Write 19x 3-bit lengths sequentially (0..18)\n• Write RLE tree + Huffman LZ77 + EOB", fillcolor="#ffffff", color="#60a5fa"];
+        c_stub [label="Prepend 16-bit Stub\n(Final packed .COM binary)", fillcolor="#dbeafe", color="#2563eb"];
+
+        c_in -> c_lz -> c_huff -> c_rle -> c_pack -> c_stub;
+    }
+
+    subgraph cluster_decompressor {
+        label="DECOMPRESSOR (seg000:0100)";
+        style="rounded,filled";
+        color="#10b981";
+        fillcolor="#ecfdf5";
+        fontsize=13;
+        fontname="DejaVu Sans Bold,Helvetica-Bold";
+
+        d_in   [label="Compressed Bitstream Input\n(No gzip/zlib framing)", fillcolor="#d1fae5", color="#059669"];
+        d_hdr  [label="1. Read Header Counts\n• HLIT = read_bits(5) + 257\n• HDIST = read_bits(5) + 1\n• Hardcodes HCLEN = 19", fillcolor="#ffffff", color="#34d399"];
+        d_cl   [label="2. Read 19x 3-bit Lengths\n• Store sequentially in code_lengths[0..18]\n• Build Code-Length tree (recursive DFS)", fillcolor="#ffffff", color="#34d399"];
+        d_rle  [label="3. Unpack HLIT + HDIST Lengths\n• Decode via Code-Length tree\n• Expand RLE 16 (prev), 17 (0s), 18 (0s)", fillcolor="#ffffff", color="#34d399"];
+        d_tree [label="4. Build Main & Distance Trees\n• Recursive DFS (find_or_alloc_node)\n• Tag leaves with 0x8000 | symbol", fillcolor="#ffffff", color="#34d399"];
+        d_dec  [label="5. Main LZ77 + Huffman Loop\n• <256: write literal byte\n• >256: decode len/dist; 0-pad if src < start\n• ==256: End-of-Block", fillcolor="#ffffff", color="#34d399"];
+        d_exec [label="6. Relocate & Execute\n• Write `rep movsb; ret` after out_buffer\n• Copy payload to 0x0100 & jump", fillcolor="#d1fae5", color="#059669"];
+
+        d_in -> d_hdr -> d_cl -> d_rle -> d_tree -> d_dec -> d_exec;
+    }
+
+    { rank=same; c_in; d_in; }
+    { rank=same; c_stub; d_exec; }
+    c_stub -> d_in [label=" Packed Payload ", style=dashed, color="#64748b", constraint=false];
+}
